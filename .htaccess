@@ -1,0 +1,11 @@
+DirectoryIndex index.php
+Options -Indexes
+<RequireAny>
+    Require local
+    Require ip 10.55.31.0/24
+</RequireAny>
+<FilesMatch "(^\.|\.(sql|bat|sh|ts|tsx|mjs|map)$|^db\.php$|^package.*\.json$)">
+    Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule ^(?:node_modules|src|scripts)/ - [F,L]

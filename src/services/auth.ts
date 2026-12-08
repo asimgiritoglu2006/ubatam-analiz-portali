@@ -1,0 +1,15 @@
+import { Role } from '../types';
+export interface SessionUser { id: number; name: string; email: string; phone: string; institution: string; role: Role; accountRole: Role | 'admin'; }
+let csrf = '';
+export async function apiFetch(url: string, options: RequestInit = {}) {
+  const headers = new Headers(options.headers);
+  if (options.method && options.method !== 'GET') headers.set('X-CSRF-Token', csrf);
+  return fetch(url, {...options, headers, credentials: 'same-origin'});
+}
+export async function sessionRequest(data?: Record<string, unknown>): Promise<SessionUser | null> {
+  const response = await apiFetch('./api/auth.php', data ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)} : {});
+  const result = await response.json();
+  if (result.csrf) csrf = result.csrf;
+  if (!response.ok || !result.success) throw new Error(result.error || 'Sunucuya ulaşılamadı.');
+  return result.user;
+}

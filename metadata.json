@@ -1,0 +1,6 @@
+{
+  "name": "UBATAM - Laboratuvar ve Analiz Yönetim Sistemi",
+  "description": "UBATAM Deney ve Analiz Yönetim Sistemi - Yeni Test Başvurusu, Çoklu Proforma ve İskonto Yönetimi, Memur Onay Mekanizması ve Analiz Süreç Takibi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
