@@ -57,6 +57,7 @@ try {
         $a = $stmt->fetch(); if (!$a) failRequest(404, 'Analiz başvurusu bulunamadı.');
         $form = json_decode($a['form_data'] ?: '[]', true) ?: [];
         if (!empty($form['proformaId'])) failRequest(409, 'Bu analiz proforma üzerinden ödenir.');
+        if (($form['numuneKabul']['durum'] ?? '') === 'RED') failRequest(409, 'Numunesi reddedilen analiz için ödeme alınmaz.');
         if (($form['numuneKabul']['durum'] ?? '') !== 'KABUL') failRequest(409, 'Analiz ödemesi numune kabulünden sonra yapılabilir.');
         $tc = preg_replace('/\D/', '', $form['talepFormu']['fatura']['tcKimlik'] ?? '');
         if (strlen($tc) === 11) $identity = $tc;

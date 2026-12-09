@@ -56,7 +56,8 @@ export const OnlinePaymentPanel: React.FC<OnlinePaymentPanelProps> = ({ proforma
         blocked: p.sozlesmeKabul ? undefined : 'Önce Onaylanmış Proformalar → Teklif-Sözleşme formunu kabul ediniz.'
       }));
     applications
-      .filter(a => !a.proformaId && a.totalPrice > 0 && !isPaid('ANALIZ', a.id))
+      // Numunesi reddedilen analizler ödenmez, listede gösterilmez
+      .filter(a => !a.proformaId && a.totalPrice > 0 && a.numuneKabul?.durum !== 'RED' && !isPaid('ANALIZ', a.id))
       .forEach(a => list.push({
         key: 'ANL:' + a.id, kind: 'ANALIZ', id: a.id, no: a.applicationNo,
         label: `Analiz ${a.applicationNo} - ${a.testName}`, amount: a.totalPrice,
