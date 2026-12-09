@@ -3,7 +3,7 @@ rem ======================================================================
 rem  UBATAM SUNUM BASLATICI
 rem  1) WampServer kapaliysa acar
 rem  2) Site cevap verene kadar bekler (en fazla ~60 sn)
-rem  3) Siteyi tarayicida, kodlari Visual Studio Code'da acar
+rem  3) Siteyi tarayicida acar (kodlar icin masaustundeki VS Code kisayolu)
 rem ======================================================================
 chcp 65001 > nul
 title UBATAM Sunum Baslatici
@@ -26,9 +26,4 @@ if errorlevel 1 (
 )
 
 start "" "http://localhost/ubatam/"
-if exist "%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" (
-  start "" "%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe" "%~dp0."
-) else (
-  start "" code "%~dp0."
-)
 ping -n 4 127.0.0.1 > nul
