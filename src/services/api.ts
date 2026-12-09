@@ -83,6 +83,7 @@ export async function fetchApplicationsFromDb(status?: string, search?: string):
       proformaId: r.formData?.proformaId,
       talepFormu: r.formData?.talepFormu,
       numuneKabul: r.formData?.numuneKabul,
+      musteriImza: r.formData?.musteriImza,
       device: r.device || 'UBATAM Cihazı',
       customerName: r.customerName || r.customer_name || 'Araştırmacı',
       customerEmail: r.customerEmail || r.customer_email || 'info@usak.edu.tr',
@@ -300,3 +301,8 @@ export const saveSurveyLab = (id: number, dfOpened: boolean, dfNo: string) => po
 export const fetchPayments = () => getJson('./api/payments.php');
 export const startIyzicoPayment = (targetType: 'PROFORMA' | 'ANALIZ', targetId: string) =>
   postJson('./api/payments.php', { action: 'init', targetType, targetId });
+
+/** İmza resmi (PNG/JPG): yükle, oku, sil */
+export const fetchSignature = () => getJson('./api/signature.php');
+export const uploadSignature = (image: string) => postJson('./api/signature.php', { action: 'upload', image });
+export const deleteSignature = () => postJson('./api/signature.php', { action: 'delete' });

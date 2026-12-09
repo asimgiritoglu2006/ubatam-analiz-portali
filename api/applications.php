@@ -301,7 +301,8 @@ if ($method === 'POST') {
         $raw = $stmt->fetchColumn();
         if ($raw === false) failRequest(404, 'Başvuru bulunamadı.');
         $form = json_decode($raw ?: '[]', true) ?: [];
-        $form['numuneKabul'] = ['durum' => $decision, 'aciklama' => $reason, 'onayliParametreler' => $approved, 'personel' => $user['name'], 'tarih' => date('Y-m-d H:i')];
+        // Numune kabul personelinin imza resmi (yüklediyse) forma kopyalanır
+        $form['numuneKabul'] = ['durum' => $decision, 'aciklama' => $reason, 'onayliParametreler' => $approved, 'personel' => $user['name'], 'tarih' => date('Y-m-d H:i'), 'imza' => userSignature($pdo, (int)$user['id'])];
         $pdo->prepare('UPDATE applications SET form_data = ? WHERE id = ?')->execute([json_encode($form, JSON_UNESCAPED_UNICODE), $id]);
         $pdo->prepare('INSERT INTO officer_logs (application_id, action, officer_name, note) VALUES (?, ?, ?, ?)')->execute([$id, 'NUMUNE_' . $decision, $user['name'], $reason]);
         echo json_encode(['success' => true, 'numuneKabul' => $form['numuneKabul']], JSON_UNESCAPED_UNICODE);
@@ -397,7 +398,10 @@ if ($method === 'POST') {
             ':device' => $device,
             ':user_id' => $user['id'],
             ':category' => $inputData['category'] ?? '',
-            ':form_data' => json_encode(array_diff_key(is_array($inputData['formData'] ?? null) ? $inputData['formData'] : [], ['numuneKabul' => 1]), JSON_UNESCAPED_UNICODE),
+            ':form_data' => json_encode(array_merge(
+                array_diff_key(is_array($inputData['formData'] ?? null) ? $inputData['formData'] : [], ['numuneKabul' => 1, 'musteriImza' => 1]),
+                ['musteriImza' => userSignature($pdo, (int)$user['id'])] // başvuru anındaki müşteri imzası
+            ), JSON_UNESCAPED_UNICODE),
             ':sample_count' => $sampleCount,
             ':sample_state' => $sampleState,
             ':sample_storage' => $sampleStorage,

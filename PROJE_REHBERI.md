@@ -63,6 +63,7 @@ Tarayıcı (React arayüz)  ──fetch──▶  PHP API (api/*.php)  ──PDO
 | `iyzico_callback.php` | İyzico ödeme sonrası buraya döner; ödeme İyzico'dan tekrar doğrulanıp kaydedilir |
 | `iyzico.php` | İyzico ile imzalı (HMAC-SHA256) iletişim fonksiyonları |
 | `iyzico_config.example.php` | İyzico API anahtarları için örnek ayar dosyası |
+| `signature.php` | Kullanıcının **imza resmini** (PNG/JPG) yükler/siler. Belge imzalanınca resim belgeye kopyalanır |
 | `catalog.php` | Admin'in eklediği kategori ve deneyler |
 | `users.php` | Kullanıcı yetki yönetimi (müşteriyi memur yapma) — sadece admin |
 | `test_db.php` | Veritabanı bağlantı test sayfası |
@@ -101,6 +102,7 @@ Tarayıcı (React arayüz)  ──fetch──▶  PHP API (api/*.php)  ──PDO
 | `FileUploadView.tsx` | Belge yükleme ekranı |
 | `CategoryManagementView.tsx` | Kategori ve deney ekleme (memur/admin) |
 | `UserManagementView.tsx` | Kullanıcı yetkileri (admin) |
+| `SignatureUpload.tsx` | "İmzam" kutusu: imza resmi yükleme ve belgelerdeki imza alanı |
 | `OfficialDocument.tsx` | Resmî formların ortak başlığı ve yazdırma penceresi |
 | `ReportDocumentModal.tsx` | Analiz sonuç raporu |
 
@@ -124,6 +126,13 @@ Tarayıcı (React arayüz)  ──fetch──▶  PHP API (api/*.php)  ──PDO
 | `officer_logs`, `user_role_logs` | Memur işlemleri ve yetki değişikliği kayıtları |
 
 ---
+
+## İmzalar nasıl çalışıyor?
+- Her kullanıcı imza resmini (PNG / JPG, en fazla 400 KB) bir kez yükler — sözleşme veya talep formu penceresindeki **"İmzam"** kutusundan.
+- Müşteri imzası: Teklif-Sözleşme kabulünde (zorunlu) ve yeni başvuruların Talep Formu'nda görünür.
+- Memur imzası: numune kabulde Talep Formu'na, proforma onayında proformaya ve sözleşmeye eklenir.
+- İmza, belge imzalandığı anda belgeye kopyalanır; sonradan imza değişse bile eski belgeler aynı kalır.
+- Not: Bu bir **elektronik onay + imza görselidir**; 5070 sayılı kanundaki nitelikli e-imza değildir (ileride e-imza / mobil imza entegre edilebilir).
 
 ## Güvenlik önlemleri
 - Şifreler `password_hash` ile şifrelenir; hatalı giriş denemeleri sınırlanır

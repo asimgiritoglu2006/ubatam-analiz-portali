@@ -58,3 +58,10 @@ function requireOfficer() {
     if ($user['role'] !== 'officer') failRequest(403, 'Bu işlem yalnızca admin / memur hesabına açıktır.');
     return $user;
 }
+// Kullanıcının kayıtlı imza resmini döndürür (yoksa null). Belge imzalanırken bu resim belgeye kopyalanır.
+function userSignature($pdo, $userId) {
+    $stmt = $pdo->prepare('SELECT signature FROM portal_users WHERE id = ?');
+    $stmt->execute([$userId]);
+    $sig = $stmt->fetchColumn();
+    return $sig ?: null;
+}

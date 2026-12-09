@@ -72,7 +72,9 @@ export interface ProformaRequest {
   approvedAt?: string;
   approvedBy?: string;
   /** P.02-FR-02 Teklif-Sözleşme formunun müşteri tarafından dijital kabulü */
-  sozlesmeKabul?: { ad: string; gorev?: string; tarih: string };
+  sozlesmeKabul?: { ad: string; gorev?: string; tarih: string; imza?: string | null };
+  /** Proformayı onaylayan memurun imza resmi */
+  approvedSignature?: string | null;
 }
 
 export type AnalysisStage = 'BASVURU' | 'KABUL_EDILDI' | 'TEST_ASAMASINDA' | 'TAMAMLANDI';
@@ -113,6 +115,8 @@ export interface AnalysisApplication {
   talepFormu?: TalepFormu;
   /** P.02-FR.01 Numune kabul / red bölümü (memur doldurur) */
   numuneKabul?: NumuneKabul;
+  /** Başvuru anında müşterinin yüklü imza resmi */
+  musteriImza?: string | null;
 }
 
 export type Kapsam = 'CEVRE' | 'AKREDITE' | 'AKREDITE_DEGIL';
@@ -133,6 +137,8 @@ export interface NumuneKabul {
   onayliParametreler: string[];
   personel: string;
   tarih: string;
+  /** Numune kabul personelinin imza resmi */
+  imza?: string | null;
 }
 
 export type SurveyScore = 'COK_IYI' | 'IYI' | 'ORTA' | 'KOTU' | 'COK_KOTU';

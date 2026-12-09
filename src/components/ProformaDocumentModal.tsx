@@ -181,20 +181,22 @@ const ProformaSheet: React.FC<{ proforma: ProformaRequest; className?: string }>
         {/* İmza & Onay (sayfanın altına yaslı) */}
         <div className="mt-auto pt-3 flex items-end justify-between border-t border-slate-200">
           <div className="space-y-0.5 text-slate-500 text-[9px] max-w-[110mm]">
-            <p>İşbu proforma fatura UBATAM sistemi üzerinden elektronik olarak düzenlenmiş ve onaylanmıştır.</p>
-            <p>5070 Sayılı Elektronik İmza Kanunu uyarınca geçerlidir.</p>
+            <p>İşbu proforma fatura UBATAM sistemi üzerinden elektronik olarak düzenlenmiş ve yetkili memur tarafından onaylanmıştır.</p>
           </div>
           <div className="text-center p-2 border border-emerald-400 bg-emerald-50 rounded-lg min-w-[52mm]">
             <div className="text-[9px] font-bold text-emerald-800 uppercase tracking-wider">UBATAM MEMUR ONAYI</div>
             <div className="font-bold text-[10px] text-slate-900 mt-0.5">
-              {proforma.approvedBy || 'Uzm. Dr. Ahmet Yılmaz'}
+              {proforma.approvedBy || '-'}
             </div>
             <div className="text-[9px] text-slate-500 font-mono">
               Onay: {proforma.approvedAt || proforma.createdAt}
             </div>
+            {proforma.approvedSignature && (
+              <img src={proforma.approvedSignature} alt="Memur imzası" style={{ height: '12mm', margin: '2px auto 0', objectFit: 'contain' }} />
+            )}
             <div className="mt-0.5 text-[8.5px] text-emerald-700 font-semibold flex items-center justify-center gap-1">
               <ShieldCheck className="w-3 h-3" />
-              <span>E-İmzalı & Kaşeli</span>
+              <span>Elektronik Onaylı</span>
             </div>
           </div>
         </div>

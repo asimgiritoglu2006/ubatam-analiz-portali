@@ -165,5 +165,8 @@ function ensureApplicationSchema($pdo) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS portal_surveys (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, data LONGTEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_survey_owner (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     // İyzico online ödemeleri (kart bilgisi saklanmaz, yalnızca son 4 hane)
     $pdo->exec("CREATE TABLE IF NOT EXISTS portal_payments (id VARCHAR(40) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, target_type VARCHAR(20) NOT NULL, target_id VARCHAR(60) NOT NULL, target_no VARCHAR(60) NOT NULL, amount DECIMAL(12,2) NOT NULL, payer_name VARCHAR(120) NOT NULL DEFAULT '', card_last4 VARCHAR(4) NOT NULL DEFAULT '', iyzico_token VARCHAR(200) NULL, iyzico_payment_id VARCHAR(60) NULL, status VARCHAR(20) NOT NULL DEFAULT 'BEKLIYOR', error_message VARCHAR(500) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, paid_at DATETIME NULL, INDEX idx_pay_owner (user_id), UNIQUE KEY uq_pay_token (iyzico_token)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Kullanıcının yüklediği imza resmi (data:image/png;base64,... biçiminde)
+    $userCols = $pdo->query("SHOW COLUMNS FROM portal_users")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('signature', $userCols)) $pdo->exec("ALTER TABLE portal_users ADD signature MEDIUMTEXT NULL");
     $ready = true;
 }
