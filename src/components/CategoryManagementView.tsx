@@ -1,3 +1,6 @@
+/**
+ * KATEGORİ / DENEY YÖNETİMİ (memur/admin) — Yeni kategori (ör. Gıda) ve deney ekleme/silme.
+ */
 import React, { useState } from 'react';
 import { Settings, Plus, Trash2, AlertCircle, CheckCircle2, Tag } from 'lucide-react';
 import { AnalysisApplication, Category, LabTest } from '../types';

@@ -1,4 +1,10 @@
 <?php
+/**
+ * KULLANICI / YETKİ YÖNETİMİ (yalnızca admin)
+ *  GET  → tüm kullanıcıları listeler
+ *  POST → bir kullanıcıyı memur yapar veya müşteriye geri çevirir
+ * Her yetki değişikliği user_role_logs tablosuna kaydedilir (kim, kimi, ne zaman değiştirdi).
+ */
 require_once __DIR__ . '/session.php';
 header('Content-Type: application/json; charset=utf-8');
 $actor = requireUser();
@@ -16,7 +22,9 @@ try {
     $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
     $role = $input['role'] ?? '';
     if (!$id || !in_array($role,['customer','officer'],true)) failRequest(422,'Müşteri veya memur rolü seçiniz.');
+    // Admin kendi yetkisini değiştiremez, admin hesabı da bu ekrandan düşürülemez
     if ((int)$actor['id'] === $id) failRequest(403,'Kendi admin yetkinizi değiştiremezsiniz.');
+    // FOR UPDATE + transaction: aynı anda iki değişiklik çakışmasın
     $pdo->beginTransaction();
     $stmt = $pdo->prepare('SELECT role FROM portal_users WHERE id = ? FOR UPDATE');
     $stmt->execute([$id]); $old = $stmt->fetchColumn();

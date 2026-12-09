@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/session.php';
+// Bu dosyadaki tüm işlemler için giriş zorunludur
 $user = requireUser();
 
 $pdo = getDbConnection();
@@ -42,8 +43,9 @@ if (!is_array($inputData)) {
 $action = isset($_GET['action']) ? $_GET['action'] : (isset($inputData['action']) ? $inputData['action'] : '');
 
 if (in_array($action, ['seed_demo', 'clear'])) failRequest(410, 'Demo işlemleri kaldırıldı.');
-if (in_array($action, ['update_status', 'delete', 'stats'])) requireOfficer();
-if ($method === 'POST' && !in_array($action, ['create', 'update_status', 'delete'])) failRequest(400, 'Geçersiz işlem.');
+// Yetki kontrolü: durum güncelleme, silme, istatistik ve numune kabul yalnızca memur/admin içindir
+if (in_array($action, ['update_status', 'delete', 'stats', 'intake'])) requireOfficer();
+if ($method === 'POST' && !in_array($action, ['create', 'update_status', 'delete', 'intake'])) failRequest(400, 'Geçersiz işlem.');
 
 // ------------------------------------------------------------------------------
 // 1. GET İSTEKLERİ: Başvuruları Listeleme, İstatistik veya Bağlantı Testi
@@ -256,6 +258,11 @@ if ($method === 'POST') {
             exit;
         }
 
+        if ($newStatus === 'KABUL_EDILDI') {
+            $chk = $pdo->prepare('SELECT form_data FROM applications WHERE id = ?'); $chk->execute([$id]);
+            $fd = json_decode($chk->fetchColumn() ?: '[]', true) ?: [];
+            if (($fd['numuneKabul']['durum'] ?? '') !== 'KABUL') failRequest(409, 'Önce Analiz Talep Formu üzerinden numune kabulü yapılmalıdır.');
+        }
         try {
             $stmt = $pdo->prepare("UPDATE `applications` SET `status` = :status, `status_text` = :status_text, `officer_note` = :note WHERE `id` = :id");
             $stmt->execute([
@@ -279,6 +286,26 @@ if ($method === 'POST') {
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
             exit;
         }
+    }
+
+    // C2) P.02-FR.01 Numune Kabul / Red (yalnızca memur)
+    if ($action === 'intake') {
+        $id = $inputData['id'] ?? '';
+        $decision = $inputData['decision'] ?? '';
+        $reason = mb_substr(trim($inputData['reason'] ?? ''), 0, 1000);
+        $approved = is_array($inputData['approvedParams'] ?? null) ? array_values(array_filter($inputData['approvedParams'], 'is_string')) : [];
+        if (!$id || !in_array($decision, ['KABUL', 'RED'], true)) failRequest(422, 'Kabul veya red seçiniz.');
+        if ($decision === 'RED' && $reason === '') failRequest(422, 'Red edilme açıklaması zorunludur.');
+        $stmt = $pdo->prepare('SELECT form_data FROM applications WHERE id = ?');
+        $stmt->execute([$id]);
+        $raw = $stmt->fetchColumn();
+        if ($raw === false) failRequest(404, 'Başvuru bulunamadı.');
+        $form = json_decode($raw ?: '[]', true) ?: [];
+        $form['numuneKabul'] = ['durum' => $decision, 'aciklama' => $reason, 'onayliParametreler' => $approved, 'personel' => $user['name'], 'tarih' => date('Y-m-d H:i')];
+        $pdo->prepare('UPDATE applications SET form_data = ? WHERE id = ?')->execute([json_encode($form, JSON_UNESCAPED_UNICODE), $id]);
+        $pdo->prepare('INSERT INTO officer_logs (application_id, action, officer_name, note) VALUES (?, ?, ?, ?)')->execute([$id, 'NUMUNE_' . $decision, $user['name'], $reason]);
+        echo json_encode(['success' => true, 'numuneKabul' => $form['numuneKabul']], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     // D) Başvuru Silme
@@ -370,7 +397,7 @@ if ($method === 'POST') {
             ':device' => $device,
             ':user_id' => $user['id'],
             ':category' => $inputData['category'] ?? '',
-            ':form_data' => json_encode($inputData['formData'] ?? [], JSON_UNESCAPED_UNICODE),
+            ':form_data' => json_encode(array_diff_key(is_array($inputData['formData'] ?? null) ? $inputData['formData'] : [], ['numuneKabul' => 1]), JSON_UNESCAPED_UNICODE),
             ':sample_count' => $sampleCount,
             ':sample_state' => $sampleState,
             ':sample_storage' => $sampleStorage,

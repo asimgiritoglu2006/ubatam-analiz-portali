@@ -1,3 +1,6 @@
+/**
+ * KULLANICI / YETKİ YÖNETİMİ (sadece admin) — Müşteriyi memur yapma veya yetkisini geri alma.
+ */
 import React, {useEffect, useState} from 'react';
 import {Users, RefreshCw, Search, ShieldCheck} from 'lucide-react';
 import {apiFetch} from '../services/auth';

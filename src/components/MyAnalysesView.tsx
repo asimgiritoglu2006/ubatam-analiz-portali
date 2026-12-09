@@ -1,3 +1,7 @@
+/**
+ * ANALİZLERİM — Başvuruların 4 aşamalı takibi: Başvuru → Kabul → Test → Tamamlandı.
+ * Memur buradan aşama ilerletebilir; numune kabulü için önce Talep Formu açılır.
+ */
 import React, { useState } from 'react';
 import { 
   Activity, 

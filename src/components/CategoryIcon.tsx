@@ -1,3 +1,6 @@
+/**
+ * KATEGORİ İKONU — Kategori id'sine göre uygun ikonu seçer.
+ */
 import React from 'react';
 import { Scissors, Atom, Droplets, Layers, Tag } from 'lucide-react';
 import { CategoryKey } from '../types';

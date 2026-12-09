@@ -1,3 +1,6 @@
+/**
+ * ANALİZ FİYAT LİSTESİ — Tüm deneylerin birim fiyatları, cihazları ve standartları.
+ */
 import React, { useState } from 'react';
 import { Banknote, Search, Sparkles, Filter, Download, ArrowRight } from 'lucide-react';
 import { LabTest, CategoryKey, Category } from '../types';

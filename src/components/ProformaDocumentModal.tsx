@@ -1,3 +1,6 @@
+/**
+ * RESMÎ PROFORMA FATURA (A4) — Onaylı teklifi tek A4 sayfaya sığacak şekilde gösterir ve yazdırır.
+ */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, FlaskConical, CheckCircle2, ShieldCheck } from 'lucide-react';

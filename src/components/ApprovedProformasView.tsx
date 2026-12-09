@@ -1,3 +1,7 @@
+/**
+ * ONAYLANMIŞ PROFORMALAR — Memurun onayladığı teklifler. Buradan resmî proforma (A4) ve
+ * P.02-FR-02 Teklif-Sözleşme formu açılır, teklif analiz başvurusuna dönüştürülebilir.
+ */
 import React from 'react';
 import { 
   FileCheck2, 
@@ -9,7 +13,8 @@ import {
   Sparkles, 
   FlaskConical, 
   Building2,
-  FileText
+  FileText,
+  FileSignature
 } from 'lucide-react';
 import { ProformaRequest } from '../types';
 
@@ -17,6 +22,7 @@ interface ApprovedProformasViewProps {
   proformas: ProformaRequest[];
   onOpenDocument: (prf: ProformaRequest) => void;
   onConvertApplication: (prf: ProformaRequest) => void;
+  onOpenContract: (prf: ProformaRequest) => void;
   onNavigateToRequest: () => void;
 }
 
@@ -24,6 +30,7 @@ export const ApprovedProformasView: React.FC<ApprovedProformasViewProps> = ({
   proformas,
   onOpenDocument,
   onConvertApplication,
+  onOpenContract,
   onNavigateToRequest
 }) => {
   const approvedList = proformas.filter(p => p.status === 'ONAYLANDI');
@@ -173,6 +180,9 @@ export const ApprovedProformasView: React.FC<ApprovedProformasViewProps> = ({
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                         ONAYLANDI
                       </span>
+                      <div className={`mt-1 text-[10px] font-semibold ${prf.sozlesmeKabul ? 'text-emerald-700' : 'text-amber-700'}`}>
+                        {prf.sozlesmeKabul ? 'Sözleşme kabul edildi' : 'Sözleşme kabulü bekleniyor'}
+                      </div>
                     </td>
 
                     {/* Butonlar */}
@@ -184,6 +194,15 @@ export const ApprovedProformasView: React.FC<ApprovedProformasViewProps> = ({
                       >
                         <Printer className="w-3.5 h-3.5 text-cyan-300" />
                         <span>Resmi PDF</span>
+                      </button>
+
+                      <button
+                        onClick={() => onOpenContract(prf)}
+                        className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-xs"
+                        title="P.02-FR-02 Teklif-Sözleşme Formunu görüntüle ve kabul et"
+                      >
+                        <FileSignature className="w-3.5 h-3.5" />
+                        <span>Teklif-Sözleşme</span>
                       </button>
 
                       <button

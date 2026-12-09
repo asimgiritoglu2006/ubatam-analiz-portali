@@ -1,3 +1,6 @@
+/**
+ * DOSYA YÜKLEME — Dekont, analiz formu, SDS/MSDS gibi belgelerin yüklenmesi ekranı.
+ */
 import React, { useState } from 'react';
 import { UploadCloud, FileText, Trash2, Download, CheckCircle2, AlertCircle, File, Eye } from 'lucide-react';
 import { UploadedFile } from '../types';

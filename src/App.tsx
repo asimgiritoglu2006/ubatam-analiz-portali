@@ -1,6 +1,12 @@
+/**
+ * ANA UYGULAMA BİLEŞENİ
+ * Tüm sayfaların durumunu (state) tutar: oturum, başvurular, proformalar, açık pencereler.
+ * Sol menüden seçilen sayfayı (currentView) gösterir ve veritabanı ile senkronize olur.
+ * Rol mantığı: müşteri (customer) / memur (officer) / admin.
+ */
 import { UserManagementView } from './components/UserManagementView';
 import { apiFetch, sessionRequest, SessionUser } from './services/auth';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
   LAB_TESTS, 
   INITIAL_PROFORMAS, 
@@ -22,7 +28,7 @@ import {
   FeedbackMessage,
   Category,
   LabTest,
-  Payment
+  NumuneKabul
 } from './types';
 import { slugifyCategory, resolveAppCategory } from './utils/categories';
 import { 
@@ -47,7 +53,10 @@ import { FileUploadView } from './components/FileUploadView';
 import { FeedbackView } from './components/FeedbackView';
 import { StatisticsView } from './components/StatisticsView';
 import { CategoryManagementView } from './components/CategoryManagementView';
-import { PayRequest } from './components/OnlinePaymentPanel';
+// Resmî belge pencereleri yalnızca açıldıklarında indirilir (ilk açılış daha hızlı olur)
+const TalepFormuModal = lazy(() => import('./components/TalepFormuModal').then(m => ({ default: m.TalepFormuModal })));
+const TeklifSozlesmeModal = lazy(() => import('./components/TeklifSozlesmeModal').then(m => ({ default: m.TeklifSozlesmeModal })));
+import { SatisfactionSurveyView } from './components/SatisfactionSurveyView';
 import { OfficerApprovalModal } from './components/OfficerApprovalModal';
 import { ProformaDocumentModal } from './components/ProformaDocumentModal';
 import { ReportDocumentModal } from './components/ReportDocumentModal';
@@ -66,6 +75,7 @@ export default function App() {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   // Navigation & Role State
+  // Şu an ekranda gösterilen sayfa (sol menüden seçilir)
   const [currentView, setCurrentView] = useState<string>('dashboard');
   const [selectedCategory, setSelectedCategory] = useState<CategoryKey>('tekstil');
   const [currentRole, setCurrentRole] = useState<Role>('customer');
@@ -92,7 +102,6 @@ export default function App() {
 
   const [customCategories, setCustomCategories] = useState<Category[]>(() => loadLocal<Category[]>('ubatam_custom_categories', []));
   const [customTests, setCustomTests] = useState<LabTest[]>(() => loadLocal<LabTest[]>('ubatam_custom_tests', []));
-  const [payments, setPayments] = useState<Payment[]>([]);
 
   const categories: Category[] = [...DEFAULT_CATEGORIES, ...customCategories];
   const allTests: LabTest[] = [...LAB_TESTS, ...customTests];
@@ -139,27 +148,6 @@ export default function App() {
     saveLocal('ubatam_custom_tests', next);
   };
 
-  // Online ödeme kaydı (kart numarası/CVV ASLA saklanmaz, sadece son 4 hane)
-  const handlePay = (req: PayRequest): Payment => {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const payment: Payment = {
-      id: 'pay-' + Date.now(),
-      refNo: 'ODM-' + now.getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 900000)),
-      targetType: req.targetType,
-      targetId: req.targetId,
-      targetNo: req.targetNo,
-      amount: req.amount,
-      payerName: req.payerName,
-      cardLast4: req.cardLast4,
-      paidAt: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
-      status: 'ODENDI'
-    };
-    const next = [payment, ...payments];
-    setPayments(next);
-    saveLocal('ubatam_payments', next);
-    return payment;
-  };
 
   // Veritabanı ve XAMPP Durumu
   const [dbStatus, setDbStatus] = useState<DatabaseStatus>({
@@ -183,6 +171,50 @@ export default function App() {
   const [selectedAppForReport, setSelectedAppForReport] = useState<AnalysisApplication | null>(null);
   const [selectedAppForDetail, setSelectedAppForDetail] = useState<AnalysisApplication | null>(null);
   const [isOfficerModalOpen, setIsOfficerModalOpen] = useState<boolean>(false);
+  const [talepFormuApp, setTalepFormuApp] = useState<AnalysisApplication | null>(null);
+  const [contractProforma, setContractProforma] = useState<ProformaRequest | null>(null);
+  const [bankTab, setBankTab] = useState<'iban' | 'online'>('iban');
+
+  // İyzico ödeme sayfasından dönüş: ?odeme=basarili|basarisiz|hata&ref=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('odeme');
+    if (!result) return;
+    const ref = params.get('ref') || '';
+    window.history.replaceState(null, '', window.location.pathname);
+    setBankTab('online');
+    setCurrentView('bank_accounts');
+    setTimeout(() => showToast(
+      result === 'basarili' ? `✅ Ödemeniz alındı (${ref}). Teşekkür ederiz!`
+        : result === 'basarisiz' ? `❌ Ödeme tamamlanamadı (${ref}). Kart bilgilerinizi kontrol edip tekrar deneyiniz.`
+          : '❌ Ödeme sonucu doğrulanamadı. Lütfen ödeme geçmişinizi kontrol ediniz.'
+    ), 300);
+  }, []);
+
+  // P.02-FR.01: memur numune kabul/red kararı verdiğinde
+  const handleIntakeSaved = async (id: string, intake: NumuneKabul) => {
+    setApplications(prev => prev.map(a => a.id === id ? { ...a, numuneKabul: intake } : a));
+    setTalepFormuApp(prev => prev && prev.id === id ? { ...prev, numuneKabul: intake } : prev);
+    const app = applications.find(a => a.id === id);
+    if (intake.durum === 'KABUL' && app?.status === 'BASVURU') {
+      await handleAdvanceApplicationStage(id, 'KABUL_EDILDI', 'Numune kabul personeli tarafından P.02-FR.01 üzerinden kabul edildi.');
+    }
+    showToast(intake.durum === 'KABUL' ? 'Numune kabul edildi.' : 'Numune red edildi.');
+  };
+
+  // Numune kabul (P.02-FR.01) yapılmadan "Kabul Edildi" aşamasına geçilmez: önce talep formu açılır
+  const advanceOrOpenIntake = (appId: string, nextStage: AnalysisStage, note: string) => {
+    const app = applications.find(a => a.id === appId);
+    if (nextStage === 'KABUL_EDILDI' && app && app.numuneKabul?.durum !== 'KABUL') { setTalepFormuApp(app); return; }
+    handleAdvanceApplicationStage(appId, nextStage, note);
+  };
+
+  // P.02-FR-02: müşteri teklif-sözleşmeyi kabul ettiğinde
+  const handleContractAccepted = (prf: ProformaRequest) => {
+    setProformas(prev => prev.map(p => p.id === prf.id ? prf : p));
+    setContractProforma(prf);
+    showToast('Teklif-Sözleşme kabul edildi. Artık online ödeme yapabilirsiniz.');
+  };
 
   // Bildirim Toast'u Gösterme
   const showToast = (msg: string) => {
@@ -191,6 +223,7 @@ export default function App() {
   };
 
   // Veritabanı Durumunu ve Verileri Yükle
+  // Veritabanından katalog, proforma ve başvuruları çeker. accountVersion: hesap değişirse eski cevaplar yok sayılır.
   const syncWithDatabase = async () => {
     const version = accountVersion.current;
     const status = await checkDatabaseConnection();
@@ -240,13 +273,14 @@ export default function App() {
 
   const resetAccount = () => {
     accountVersion.current += 1;
-    setApplications([]); setProformas([]); setPayments([]); setFiles([]); setFeedbackList([]);
+    setApplications([]); setProformas([]); setFiles([]); setFeedbackList([]);
     setSelectedAppForDetail(null); setSelectedAppForReport(null); setSelectedProformaForDoc(null);
     setIsOfficerModalOpen(false); setIsDbModalOpen(false); setCurrentView('dashboard');
     setSearchTerm(''); setCurrentRole('customer');
   };
 
   // Navigation Handler
+  // Sayfa değiştirme: yetkisi olmayan kullanıcı memur/admin sayfalarına geçemez
   const handleNavigate = (view: string, subCategory?: CategoryKey) => {
     if (view === 'user_admin' && (sessionUser?.accountRole !== 'admin' || currentRole !== 'officer')) return;
     if (['category_admin', 'officer_approval'].includes(view) && currentRole !== 'officer') return;
@@ -296,10 +330,12 @@ export default function App() {
       await syncWithDatabase();
     } catch(e) {showToast(String(e));}
   };
+  // Memurun proforma onayı / reddi
   const handleApproveProforma = (id: string, note: string) => updateProforma(id,'ONAYLANDI',note);
   const handleRejectProforma = (id: string, note: string) => updateProforma(id,'REDDEDILDI',note);
 
   // Analiz Süreç Aşamasını İlerletme (4 Aşama)
+  // Analiz aşamasını ilerletir ve veritabanına kaydeder (Başvuru → Kabul → Test → Tamamlandı)
   const handleAdvanceApplicationStage = async (appId: string, nextStage: AnalysisStage, note: string) => {
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
     
@@ -529,6 +565,7 @@ export default function App() {
               proformas={proformas}
               onOpenDocument={(prf) => setSelectedProformaForDoc(prf)}
               onConvertApplication={handleConvertProformaToApplication}
+              onOpenContract={(prf) => setContractProforma(prf)}
               onNavigateToRequest={() => handleNavigate('proforma_request')}
             />
           )}
@@ -541,7 +578,7 @@ export default function App() {
               currentRole={currentRole}
               onOpenReportModal={(app) => setSelectedAppForReport(app)}
               onOpenDetailModal={(app) => setSelectedAppForDetail(app)}
-              onAdvanceStage={handleAdvanceApplicationStage}
+              onAdvanceStage={advanceOrOpenIntake}
               onNavigateToNewTest={() => handleNavigate('new_test', 'tekstil')}
             />
           )}
@@ -588,8 +625,8 @@ export default function App() {
               onNavigateToUpload={() => handleNavigate('file_upload')}
               proformas={proformas}
               applications={applications}
-              payments={payments}
-              onPay={handlePay}
+              isOfficer={currentRole === 'officer'}
+              initialTab={bankTab}
             />
           )}
 
@@ -604,10 +641,17 @@ export default function App() {
 
           {/* 9. İstek / Şikayet / Geri bildirim */}
           {currentView === 'feedback' && (
-            <FeedbackView
-              feedbackList={feedbackList}
-              onSubmitFeedback={handleSubmitFeedback}
-            />
+            <div className="space-y-6">
+              <SatisfactionSurveyView
+                isOfficer={currentRole === 'officer'}
+                defaultName={sessionUser?.name || ''}
+                defaultEmail={sessionUser?.email || ''}
+              />
+              <FeedbackView
+                feedbackList={feedbackList}
+                onSubmitFeedback={handleSubmitFeedback}
+              />
+            </div>
           )}
 
           {/* 10. Memur Onay Paneli Doğrudan Sayfa Olarak */}
@@ -633,6 +677,7 @@ export default function App() {
                 onRejectProforma={handleRejectProforma}
                 applications={applications}
                 onAdvanceApplicationStage={handleAdvanceApplicationStage}
+                onOpenTalepFormu={(app) => setTalepFormuApp(app)}
               />
             </div>
           )}
@@ -662,6 +707,7 @@ export default function App() {
         onRejectProforma={handleRejectProforma}
         applications={applications}
         onAdvanceApplicationStage={handleAdvanceApplicationStage}
+        onOpenTalepFormu={(app) => { setIsOfficerModalOpen(false); setTalepFormuApp(app); }}
       />
 
       {/* Resmi Proforma Fatura Belgesi Modalı (Yazdırılabilir) */}
@@ -681,7 +727,25 @@ export default function App() {
         application={selectedAppForDetail}
         onClose={() => setSelectedAppForDetail(null)}
         onOpenReport={(app) => setSelectedAppForReport(app)}
+        onOpenTalepFormu={(app) => setTalepFormuApp(app)}
       />
+
+      {/* P.02-FR.01 Analiz Talep Formu + numune kabul/red */}
+      {talepFormuApp && <Suspense fallback={null}><TalepFormuModal
+        application={talepFormuApp}
+        canDecide={currentRole === 'officer'}
+        onClose={() => setTalepFormuApp(null)}
+        onIntakeSaved={handleIntakeSaved}
+      /></Suspense>}
+
+      {/* P.02-FR-02 Teklif-Sözleşme Formu + müşteri dijital kabulü */}
+      {contractProforma && <Suspense fallback={null}><TeklifSozlesmeModal
+        proforma={contractProforma}
+        tests={allTests}
+        isCustomer={currentRole === 'customer'}
+        onClose={() => setContractProforma(null)}
+        onAccepted={handleContractAccepted}
+      /></Suspense>}
 
       {/* Veritabanı ve XAMPP SQL Bilgi Modalı */}
       {isDbModalOpen && (

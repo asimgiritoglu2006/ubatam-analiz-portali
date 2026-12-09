@@ -1,3 +1,6 @@
+/**
+ * SOL MENÜ — Sayfalar arası geçiş. Memur/admin menüleri (onay paneli, kategori yönetimi, yetki yönetimi) sadece yetkililere görünür.
+ */
 import React from 'react';
 import { 
   Home, 

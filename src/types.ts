@@ -1,3 +1,7 @@
+/**
+ * VERİ TİPLERİ — Uygulamada kullanılan tüm nesnelerin (başvuru, proforma, anket, ödeme vb.) TypeScript tanımları.
+ * Veritabanından gelen JSON bu tiplere göre okunur; yanlış alan kullanımı derleme sırasında yakalanır.
+ */
 export type Role = 'customer' | 'officer';
 
 // Kategori anahtarı artık sabit değil: varsayılan 4 kategoriye ek olarak yeni kategoriler eklenebilir
@@ -67,6 +71,8 @@ export interface ProformaRequest {
   officerNote?: string;
   approvedAt?: string;
   approvedBy?: string;
+  /** P.02-FR-02 Teklif-Sözleşme formunun müşteri tarafından dijital kabulü */
+  sozlesmeKabul?: { ad: string; gorev?: string; tarih: string };
 }
 
 export type AnalysisStage = 'BASVURU' | 'KABUL_EDILDI' | 'TEST_ASAMASINDA' | 'TAMAMLANDI';
@@ -103,6 +109,46 @@ export interface AnalysisApplication {
   totalPrice: number;
   reportUrl?: string;
   proformaId?: string;
+  /** P.02-FR.01 Analiz Talep Formu alanları */
+  talepFormu?: TalepFormu;
+  /** P.02-FR.01 Numune kabul / red bölümü (memur doldurur) */
+  numuneKabul?: NumuneKabul;
+}
+
+export type Kapsam = 'CEVRE' | 'AKREDITE' | 'AKREDITE_DEGIL';
+
+export interface TalepFormu {
+  musteri: { ad: string; adres: string; telefon: string; yetkili: string };
+  fatura: { tur: 'BIREYSEL' | 'KURUMSAL'; kisiAdi: string; tcKimlik: string; vergiDairesi: string; vergiNo: string; adres: string };
+  numune: { cinsi: string; alindigiYer: string; ambalaj: string; miktar: string; teslimSekli: string };
+  parametreler: { parametre: string; metot: string; kapsam: Kapsam }[];
+  aciklama: string;
+  olcumBelirsizligi: boolean;
+  uygunlukBeyani: boolean;
+}
+
+export interface NumuneKabul {
+  durum: 'KABUL' | 'RED';
+  aciklama: string;
+  onayliParametreler: string[];
+  personel: string;
+  tarih: string;
+}
+
+export type SurveyScore = 'COK_IYI' | 'IYI' | 'ORTA' | 'KOTU' | 'COK_KOTU';
+
+export interface SatisfactionSurvey {
+  id: number;
+  createdAt: string;
+  customerName: string;
+  address: string;
+  phone: string;
+  fax: string;
+  email: string;
+  relatedNo: string;
+  answers: SurveyScore[];
+  comments: string;
+  lab: { dfOpened: boolean; dfNo: string; qualityManager: string; date: string } | null;
 }
 
 export interface FeedbackMessage {
@@ -134,6 +180,9 @@ export interface Payment {
   amount: number;
   payerName: string;
   cardLast4: string; // Kart numarasının tamamı ASLA saklanmaz
-  paidAt: string;
-  status: 'ODENDI';
+  paidAt: string | null;
+  createdAt?: string;
+  status: 'ODENDI' | 'BEKLIYOR' | 'HATA';
+  errorMessage?: string | null;
+  iyzicoPaymentId?: string | null;
 }

@@ -1,4 +1,10 @@
 <?php
+/**
+ * KATEGORİ / DENEY KATALOĞU
+ *  GET  → admin'in sonradan eklediği kategori ve deneyleri döndürür (herkes okuyabilir)
+ *  POST → kategori/deney ekler, günceller veya siler (yalnızca memur/admin)
+ * Varsayılan 4 kategori (Tekstil, Kimyasal, Su/Atıksu, Deri) src/data/mockData.ts içindedir.
+ */
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/session.php';
 try {
@@ -25,6 +31,7 @@ try {
     } else {
         $data = $input['data'] ?? [];
         if (($data['id'] ?? '') !== $id || !is_array($data)) throw new Exception('Geçersiz veri.');
+        // Aynı id varsa günceller, yoksa ekler (UPSERT)
         $stmt = $pdo->prepare('INSERT INTO portal_catalog (id,kind,data) VALUES (?,?,?) ON DUPLICATE KEY UPDATE data = VALUES(data)');
         $stmt->execute([$kind . ':' . $id, $kind, json_encode($data, JSON_UNESCAPED_UNICODE)]);
     }

@@ -1,3 +1,7 @@
+/**
+ * ÇOKLU PROFORMA TALEBİ — Müşteri birden fazla deney ekleyip fiyat teklifi ister.
+ * 5-9 numunede %10, 10 ve üzeri numunede %20 iskonto uygulanır (sunucu da aynı kuralla tekrar hesaplar).
+ */
 import React, { useState } from 'react';
 import { 
   FileSpreadsheet, 

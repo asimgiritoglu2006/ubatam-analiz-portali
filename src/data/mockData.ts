@@ -1,3 +1,7 @@
+/**
+ * SABİT VERİLER — Varsayılan 4 kategori, laboratuvar deney kataloğu (fiyat, cihaz, standart) ve banka bilgileri.
+ * Admin'in sonradan eklediği kategori/deneyler ise veritabanında (portal_catalog) tutulur.
+ */
 import { LabTest, AnalysisApplication, ProformaRequest, FeedbackMessage, UploadedFile, Category } from '../types';
 
 // Yerleşik (silinemeyen) kategoriler. Yeni kategoriler "Kategori Yönetimi" ekranından eklenir.

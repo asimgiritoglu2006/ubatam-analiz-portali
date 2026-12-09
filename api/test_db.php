@@ -4,6 +4,7 @@
  * XAMPP Veritabanı Bağlantı Tanı ve Test Ekranı
  */
 
+// VERİTABANI BAĞLANTI TEST SAYFASI (yalnızca memur/admin) — MySQL sürümü ve kayıt sayılarını gösterir
 require_once __DIR__ . '/session.php';
 requireOfficer();
 

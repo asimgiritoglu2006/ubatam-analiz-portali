@@ -1,3 +1,7 @@
+/**
+ * GİRİŞ / KAYIT EKRANI — Kullanıcı e-posta ve şifreyle giriş yapar ya da müşteri hesabı oluşturur.
+ * Şifre en az 8 karakter olmalı; kayıtta şifre tekrarı kontrol edilir.
+ */
 import React, { useState } from 'react';
 import { FlaskConical, ArrowRight, Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { sessionRequest, SessionUser } from '../services/auth';

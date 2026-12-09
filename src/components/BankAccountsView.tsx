@@ -1,26 +1,29 @@
+/**
+ * BANKA HESAP BİLGİLERİ / ÖDEME — IBAN ile havale bilgileri ve İyzico online ödeme sekmesi.
+ */
 import React, { useState } from 'react';
 import { Building, Copy, Check, AlertCircle, UploadCloud, ArrowRight, ShieldCheck, CreditCard, Banknote } from 'lucide-react';
 import { BANK_DETAILS } from '../data/mockData';
-import { AnalysisApplication, Payment, ProformaRequest } from '../types';
-import { OnlinePaymentPanel, PayRequest } from './OnlinePaymentPanel';
+import { AnalysisApplication, ProformaRequest } from '../types';
+import { OnlinePaymentPanel } from './OnlinePaymentPanel';
 
 interface BankAccountsViewProps {
   onNavigateToUpload: () => void;
   proformas: ProformaRequest[];
   applications: AnalysisApplication[];
-  payments: Payment[];
-  onPay: (req: PayRequest) => Payment;
+  isOfficer: boolean;
+  initialTab?: 'iban' | 'online';
 }
 
 export const BankAccountsView: React.FC<BankAccountsViewProps> = ({
   onNavigateToUpload,
   proformas,
   applications,
-  payments,
-  onPay
+  isOfficer,
+  initialTab = 'iban'
 }) => {
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'iban' | 'online'>('iban');
+  const [tab, setTab] = useState<'iban' | 'online'>(initialTab);
 
   const handleCopyIban = () => {
     navigator.clipboard.writeText(BANK_DETAILS.iban.replace(/\s+/g, ''));
@@ -66,8 +69,7 @@ export const BankAccountsView: React.FC<BankAccountsViewProps> = ({
         <OnlinePaymentPanel
           proformas={proformas}
           applications={applications}
-          payments={payments}
-          onPay={onPay}
+          isOfficer={isOfficer}
         />
       )}
 

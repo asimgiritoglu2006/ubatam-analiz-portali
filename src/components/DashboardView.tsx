@@ -1,3 +1,6 @@
+/**
+ * ANA SAYFA — Özet kartlar (tamamlanan, devam eden, onay bekleyen) ve son analizler tablosu.
+ */
 import React from 'react';
 import { 
   CheckCircle2, 

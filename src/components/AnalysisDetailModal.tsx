@@ -1,3 +1,6 @@
+/**
+ * ANALİZ DETAY PENCERESİ — Bir başvurunun süreç adımları ve numune bilgileri; Talep Formu ve rapora geçiş butonları.
+ */
 import React from 'react';
 import { X, CheckCircle2, Clock, Activity, FileText, Download, ShieldAlert, ArrowRight } from 'lucide-react';
 import { AnalysisApplication } from '../types';
@@ -6,12 +9,14 @@ interface AnalysisDetailModalProps {
   application: AnalysisApplication | null;
   onClose: () => void;
   onOpenReport: (app: AnalysisApplication) => void;
+  onOpenTalepFormu: (app: AnalysisApplication) => void;
 }
 
 export const AnalysisDetailModal: React.FC<AnalysisDetailModalProps> = ({
   application,
   onClose,
-  onOpenReport
+  onOpenReport,
+  onOpenTalepFormu
 }) => {
   if (!application) return null;
 
@@ -172,6 +177,14 @@ export const AnalysisDetailModal: React.FC<AnalysisDetailModalProps> = ({
               className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs"
             >
               Kapat
+            </button>
+
+            <button
+              onClick={() => { onClose(); onOpenTalepFormu(application); }}
+              className="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold rounded-lg text-xs flex items-center gap-1.5"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Analiz Talep Formu (P.02-FR.01)</span>
             </button>
 
             {application.status === 'TAMAMLANDI' && (

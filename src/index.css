@@ -80,3 +80,66 @@
     page-break-after: avoid;
   }
 }
+
+/* ---------- Resmî formlar (P.02-FR.01, P.02-FR-02, P.04-FR.01): çok sayfalı A4 ---------- */
+.doc-portal {
+  display: none;
+}
+
+.doc-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 12mm 14mm;
+  box-sizing: border-box;
+  background: #fff;
+  color: #1e293b;
+  font-size: 10px;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.doc-page + .doc-page {
+  margin-top: 6mm;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.doc-table th,
+.doc-table td {
+  border: 1px solid #94a3b8;
+  padding: 3px 5px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc-table th {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+@media print {
+  body.printing-doc {
+    overflow: visible !important;
+    height: auto !important;
+    background: #fff !important;
+  }
+  body.printing-doc #root {
+    display: none !important;
+  }
+  body.printing-doc .doc-portal {
+    display: block !important;
+  }
+  body.printing-doc .doc-page {
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  body.printing-doc .doc-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

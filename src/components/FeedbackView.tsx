@@ -1,3 +1,6 @@
+/**
+ * İSTEK / ŞİKAYET / GERİ BİLDİRİM — Müşterinin serbest metinle görüş bildirdiği form.
+ */
 import React, { useState } from 'react';
 import { MessageSquare, Send, CheckCircle2, Clock, HelpCircle, AlertCircle } from 'lucide-react';
 import { FeedbackMessage } from '../types';

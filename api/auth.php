@@ -1,4 +1,12 @@
 <?php
+/**
+ * GİRİŞ / KAYIT / ÇIKIŞ API'Sİ
+ *  GET            → oturumdaki kullanıcıyı ve CSRF anahtarını döndürür
+ *  POST login     → e-posta + şifre ile giriş (şifre password_verify ile kontrol edilir)
+ *  POST register  → yeni müşteri hesabı (şifre password_hash ile şifrelenerek saklanır)
+ *  POST logout    → çıkış
+ *  POST role      → admin'in müşteri / memur görünümü arasında geçişi
+ */
 require_once __DIR__ . '/session.php';
 header('Content-Type: application/json; charset=utf-8');
 try {
@@ -24,10 +32,12 @@ try {
         $email = strtolower(trim($input['email'] ?? ''));
         $password = $input['password'] ?? '';
         if (!is_string($password) || strlen($password) > 72 || strlen($email) > 254) failRequest(422, 'Geçersiz giriş bilgileri.');
+        // Kaba kuvvet (brute force) koruması: aynı IP 15 dakikada 12'den fazla hatalı deneme yapamaz
         $ip = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'local');
         $stmt = $pdo->prepare('SELECT COUNT(*) FROM auth_attempts WHERE address = ? AND attempted_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)');
         $stmt->execute([$ip]);
         if ((int)$stmt->fetchColumn() >= 12) failRequest(429, 'Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyiniz.');
+        // Yeni kayıtlar her zaman 'customer' (müşteri) rolüyle açılır; yetkiyi sadece admin verebilir
         if ($action === 'register') {
             $name = trim($input['name'] ?? '');
             if (mb_strlen($name) < 2 || mb_strlen($name) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 8) failRequest(422, 'Ad soyad, geçerli e-posta ve en az 8 karakterli şifre gereklidir.');
@@ -48,6 +58,7 @@ try {
             }
             $id = $row['id']; $role = $row['role'];
         }
+        // Oturum sabitleme (session fixation) saldırısına karşı girişte oturum kimliği yenilenir
         session_regenerate_id(true);
         $_SESSION['user_id'] = $id;
         $_SESSION['view_role'] = $role;

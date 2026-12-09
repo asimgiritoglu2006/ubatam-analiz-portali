@@ -1,3 +1,7 @@
+/**
+ * API SERVİSİ — PHP API dosyalarıyla (api/*.php) konuşan fonksiyonlar.
+ * Başvuru, numune kabul, sözleşme, anket ve İyzico ödeme istekleri buradan gönderilir.
+ */
 import { apiFetch } from './auth';
 import { AnalysisApplication, AnalysisStage, CategoryKey } from '../types';
 
@@ -77,6 +81,8 @@ export async function fetchApplicationsFromDb(status?: string, search?: string):
       testName: r.testName || r.test_name || 'Laboratuvar Analizi',
       solvents: r.formData?.solvents,
       proformaId: r.formData?.proformaId,
+      talepFormu: r.formData?.talepFormu,
+      numuneKabul: r.formData?.numuneKabul,
       device: r.device || 'UBATAM Cihazı',
       customerName: r.customerName || r.customer_name || 'Araştırmacı',
       customerEmail: r.customerEmail || r.customer_email || 'info@usak.edu.tr',
@@ -149,10 +155,11 @@ export async function saveApplicationToDb(app: Omit<AnalysisApplication, 'id' | 
       sampleHazard: Array.isArray(app.hazardInfo) ? app.hazardInfo.join(', ') : 'Zararsız',
       customerName: app.customerName,
       customerEmail: app.customerEmail,
-      customerPhone: '0532 000 00 00',
-      customerOrg: app.projectType || 'Uşak Üniversitesi',
-      billingType: app.projectType || 'BIREYSEL',
-      billingAddress: 'Uşak Üniversitesi Kampüsü',
+      customerPhone: app.talepFormu?.musteri.telefon || '',
+      customerTc: app.talepFormu?.fatura.tcKimlik || '',
+      customerOrg: app.talepFormu?.musteri.ad || 'Uşak Üniversitesi',
+      billingType: app.talepFormu?.fatura.tur || 'BIREYSEL',
+      billingAddress: app.talepFormu?.fatura.adres || app.talepFormu?.musteri.adres || 'Uşak Üniversitesi Kampüsü',
       discountType: 'USAK_UNI',
       discountRate: 0.40,
       grossPrice: app.totalPrice,
@@ -246,3 +253,50 @@ export async function clearDataInDb(): Promise<boolean> {
     return false;
   }
 }
+
+
+/** P.02-FR.01 Numune kabul / red (memur) */
+export async function saveSampleIntake(id: string, decision: 'KABUL' | 'RED', reason: string, approvedParams: string[]): Promise<{ success: boolean; error?: string; numuneKabul?: any }> {
+  try {
+    const res = await apiFetch(getApiBaseUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'intake', id, decision, reason, approvedParams })
+    });
+    return await res.json();
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+}
+
+async function postJson(url: string, body: unknown): Promise<any> {
+  try {
+    const res = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await res.json();
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Bağlantı kurulamadı.' };
+  }
+}
+
+async function getJson(url: string): Promise<any> {
+  try {
+    const res = await apiFetch(url);
+    return await res.json();
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Bağlantı kurulamadı.' };
+  }
+}
+
+/** P.02-FR-02 Teklif-Sözleşme dijital kabulü */
+export const acceptContract = (id: string, signerName: string, signerTitle: string) =>
+  postJson('./api/proformas.php', { action: 'accept_contract', id, signerName, signerTitle, accepted: true });
+
+/** P.04-FR.01 Müşteri memnuniyeti anketleri */
+export const fetchSurveys = () => getJson('./api/surveys.php');
+export const submitSurvey = (survey: Record<string, unknown>) => postJson('./api/surveys.php', { action: 'create', ...survey });
+export const saveSurveyLab = (id: number, dfOpened: boolean, dfNo: string) => postJson('./api/surveys.php', { action: 'lab', id, dfOpened, dfNo });
+
+/** İyzico online ödeme */
+export const fetchPayments = () => getJson('./api/payments.php');
+export const startIyzicoPayment = (targetType: 'PROFORMA' | 'ANALIZ', targetId: string) =>
+  postJson('./api/payments.php', { action: 'init', targetType, targetId });

@@ -9,3 +9,5 @@ coverage/
 
 # eski ic kopya
 ubatam/
+# iyzico gercek API anahtarlari
+api/iyzico_config.php

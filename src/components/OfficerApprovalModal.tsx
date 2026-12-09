@@ -1,3 +1,7 @@
+/**
+ * MEMUR ONAY PANELİ — Bekleyen proformaları onaylama/reddetme ve analiz aşamalarını ilerletme.
+ * Numune kabulü Talep Formu (P.02-FR.01) üzerinden yapılır.
+ */
 import React, { useState } from 'react';
 import { 
   ShieldCheck, 
@@ -20,6 +24,7 @@ interface OfficerApprovalModalProps {
   onRejectProforma: (id: string, note: string) => void;
   applications: AnalysisApplication[];
   onAdvanceApplicationStage: (appId: string, nextStage: AnalysisStage, note: string) => void;
+  onOpenTalepFormu: (app: AnalysisApplication) => void;
 }
 
 export const OfficerApprovalModal: React.FC<OfficerApprovalModalProps> = ({
@@ -29,7 +34,8 @@ export const OfficerApprovalModal: React.FC<OfficerApprovalModalProps> = ({
   onApproveProforma,
   onRejectProforma,
   applications,
-  onAdvanceApplicationStage
+  onAdvanceApplicationStage,
+  onOpenTalepFormu
 }) => {
   const [activeTab, setActiveTab] = useState<'proformas' | 'analyses'>('proformas');
   const [officerNote, setOfficerNote] = useState('Proje bütçe kalemi ve analiz uygunluğu onaylanmıştır.');
@@ -206,13 +212,23 @@ export const OfficerApprovalModal: React.FC<OfficerApprovalModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => onOpenTalepFormu(app)}
+                      className="px-3 py-1.5 border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-semibold rounded text-xs transition-colors"
+                    >
+                      Talep Formu
+                    </button>
                     {app.status === 'BASVURU' && (
-                      <button
-                        onClick={() => onAdvanceApplicationStage(app.id, 'KABUL_EDILDI', 'Numuneler teslim alındı ve kabul edildi.')}
-                        className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded text-xs transition-colors"
-                      >
-                        Numuneyi Kabul Et →
-                      </button>
+                      app.numuneKabul?.durum === 'RED' ? (
+                        <span className="px-2.5 py-1 bg-red-100 text-red-800 font-bold rounded text-[11px]">Numune Red</span>
+                      ) : (
+                        <button
+                          onClick={() => onOpenTalepFormu(app)}
+                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded text-xs transition-colors"
+                        >
+                          Numune Kabul / Red →
+                        </button>
+                      )
                     )}
                     {app.status === 'KABUL_EDILDI' && (
                       <button

@@ -1,3 +1,6 @@
+/**
+ * ANALİZ İSTATİSTİKLERİ — Seçilen yıldaki toplam analiz, kategoriye göre dağılım ve aylık grafik.
+ */
 import React, { useMemo, useState } from 'react';
 import { BarChart3, FlaskConical, CheckCircle2, Layers, Calendar } from 'lucide-react';
 import { AnalysisApplication, Category, LabTest } from '../types';

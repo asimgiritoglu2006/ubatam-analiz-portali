@@ -1,3 +1,6 @@
+/**
+ * ÜST MENÜ ÇUBUĞU — Logo, arama kutusu, rol göstergesi (admin müşteri/memur görünümü arasında geçebilir) ve çıkış.
+ */
 import React from 'react';
 import { 
   FlaskConical, 

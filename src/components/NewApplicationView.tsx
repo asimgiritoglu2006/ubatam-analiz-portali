@@ -1,3 +1,8 @@
+/**
+ * YENİ ANALİZ BAŞVURUSU — Kategoriye göre deney listesi ve başvuru formu.
+ * Form, UBATAM'ın resmî P.02-FR.01 ANALİZ TALEP FORMU alanlarını içerir:
+ * müşteri bilgileri, fatura bilgileri (T.C. / vergi no), numune bilgileri, parametre-metot-kapsam tablosu ve rapor talepleri.
+ */
 import React, { useState } from 'react';
 import { 
   Scissors, 
@@ -15,7 +20,7 @@ import {
   AlertTriangle,
   X
 } from 'lucide-react';
-import { Category, CategoryKey, LabTest, AnalysisApplication } from '../types';
+import { Category, CategoryKey, LabTest, AnalysisApplication, Kapsam, TalepFormu } from '../types';
 import { CategoryIcon } from './CategoryIcon';
 import { getCategoryLabel } from '../utils/categories';
 
@@ -55,9 +60,30 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
   const [returnSamples, setReturnSamples] = useState(false);
   const [customNotes, setCustomNotes] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
+
+  // P.02-FR.01 Analiz Talep Formu alanları
+  const [musteriAd, setMusteriAd] = useState('');
+  const [musteriAdres, setMusteriAdres] = useState('');
+  const [musteriTel, setMusteriTel] = useState('');
+  const [yetkili, setYetkili] = useState('');
+  const [faturaTur, setFaturaTur] = useState<'BIREYSEL' | 'KURUMSAL'>('BIREYSEL');
+  const [faturaKisi, setFaturaKisi] = useState('');
+  const [tcKimlik, setTcKimlik] = useState('');
+  const [vergiDairesi, setVergiDairesi] = useState('');
+  const [vergiNo, setVergiNo] = useState('');
+  const [faturaAdres, setFaturaAdres] = useState('');
+  const [numuneCinsi, setNumuneCinsi] = useState('');
+  const [alindigiYer, setAlindigiYer] = useState('');
+  const [ambalaj, setAmbalaj] = useState('Plastik şişe / kap');
+  const [miktar, setMiktar] = useState('');
+  const [teslimSekli, setTeslimSekli] = useState('Elden teslim');
+  const [parametreler, setParametreler] = useState<{ parametre: string; metot: string; kapsam: Kapsam }[]>([]);
+  const [olcumBelirsizligi, setOlcumBelirsizligi] = useState(false);
+  const [uygunlukBeyani, setUygunlukBeyani] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Sadece aktif kategoriye ait testleri filtrele (PDF Sayfa 2 Kuralı!)
+  // Sadece seçili kategorinin deneyleri + arama kutusuna yazılan metne uyanlar listelenir
   const filteredTests = tests
     .filter(t => t.category === activeCategory)
     .filter(t => 
@@ -78,8 +104,11 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
     setSelectedTest(test);
     setIsFormOpen(true);
     setErrorMsg('');
+    setTermsAccepted(false);
+    setParametreler([{ parametre: test.name, metot: test.standard || 'Kurum İçi Metot', kapsam: 'AKREDITE' }]);
   };
 
+  // Form gönderimi: önce zorunlu alanlar ve T.C./vergi no biçimi kontrol edilir, sonra talep formu nesnesi oluşturulup kaydedilir
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTest || submitting) return;
@@ -91,6 +120,43 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
       setErrorMsg('Numune adedi en az 1 olmalıdır.');
       return;
     }
+    if (!musteriAd.trim() || !musteriAdres.trim() || !musteriTel.trim()) {
+      setErrorMsg('Analiz Talep Formu: müşteri adı, adresi ve telefonu zorunludur.');
+      return;
+    }
+    if (faturaTur === 'BIREYSEL' && !/^\d{11}$/.test(tcKimlik)) {
+      setErrorMsg('Bireysel fatura için 11 haneli T.C. Kimlik No giriniz.');
+      return;
+    }
+    if (faturaTur === 'KURUMSAL' && (!vergiDairesi.trim() || !/^\d{10}$/.test(vergiNo))) {
+      setErrorMsg('Kurumsal fatura için vergi dairesi ve 10 haneli vergi numarası giriniz.');
+      return;
+    }
+    if (!numuneCinsi.trim() || !miktar.trim()) {
+      setErrorMsg('Numune bilgileri: numune cinsi ve miktarı zorunludur.');
+      return;
+    }
+    const temizParametreler = parametreler.filter(p => p.parametre.trim());
+    if (temizParametreler.length === 0) {
+      setErrorMsg('En az bir analiz parametresi giriniz.');
+      return;
+    }
+    const talepFormu: TalepFormu = {
+      musteri: { ad: musteriAd.trim(), adres: musteriAdres.trim(), telefon: musteriTel.trim(), yetkili: yetkili.trim() },
+      fatura: {
+        tur: faturaTur,
+        kisiAdi: (faturaKisi || musteriAd).trim(),
+        tcKimlik: faturaTur === 'BIREYSEL' ? tcKimlik : '',
+        vergiDairesi: faturaTur === 'KURUMSAL' ? vergiDairesi.trim() : '',
+        vergiNo: faturaTur === 'KURUMSAL' ? vergiNo : '',
+        adres: (faturaAdres || musteriAdres).trim()
+      },
+      numune: { cinsi: numuneCinsi.trim(), alindigiYer: alindigiYer.trim(), ambalaj, miktar: miktar.trim(), teslimSekli },
+      parametreler: temizParametreler.map(p => ({ ...p, parametre: p.parametre.trim(), metot: p.metot.trim() })),
+      aciklama: customNotes.trim(),
+      olcumBelirsizligi,
+      uygunlukBeyani
+    };
 
     const calculatedTotal = sampleCount * selectedTest.price;
 
@@ -112,7 +178,8 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
       solvents,
       returnSamples,
       customNotes,
-      totalPrice: calculatedTotal
+      totalPrice: calculatedTotal,
+      talepFormu
     });
 
     setSubmitting(false);
@@ -120,6 +187,7 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
     setIsFormOpen(false);
   };
 
+  // Tehlike sınıfı seçimi: "Zararsız" seçilirse diğerleri kaldırılır
   const toggleHazard = (hazard: string) => {
     if (hazard === 'Zararsız') {
       setSelectedHazards(['Zararsız']);
@@ -384,10 +452,159 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
                 </div>
               </div>
 
+
+              {/* P.02-FR.01 — Müşteri ve Fatura Bilgileri */}
+              <div className="space-y-3">
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider border-b pb-1 text-[#006e75] flex items-center justify-between">
+                  <span>2. Müşteri ve Fatura Bilgileri</span>
+                  <span className="text-[10px] font-mono text-slate-400 normal-case">P.02-FR.01 Analiz Talep Formu</span>
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Müşteri Adı (kişi / firma) *</label>
+                    <input value={musteriAd} onChange={(e) => setMusteriAd(e.target.value)} placeholder="Örn: ABC Tekstil A.Ş. veya Ad Soyad" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Yetkili Kişi</label>
+                    <input value={yetkili} onChange={(e) => setYetkili(e.target.value)} placeholder="Firma yetkilisi adı soyadı" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Adresi *</label>
+                    <input value={musteriAdres} onChange={(e) => setMusteriAdres(e.target.value)} placeholder="Açık adres" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Tel / Faks / GSM *</label>
+                    <input type="tel" value={musteriTel} onChange={(e) => setMusteriTel(e.target.value)} placeholder="05XX XXX XX XX" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="font-semibold text-slate-700">Fatura türü:</span>
+                  {(['BIREYSEL', 'KURUMSAL'] as const).map(t => (
+                    <label key={t} className="flex items-center gap-1.5 cursor-pointer">
+                      <input type="radio" name="faturaTur" checked={faturaTur === t} onChange={() => setFaturaTur(t)} />
+                      <span>{t === 'BIREYSEL' ? 'Bireysel (T.C. Kimlik No)' : 'Kurumsal (Vergi No)'}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Fatura Kişi / Firma Adı</label>
+                    <input value={faturaKisi} onChange={(e) => setFaturaKisi(e.target.value)} placeholder="Boşsa müşteri adı kullanılır" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  {faturaTur === 'BIREYSEL' ? (
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">T.C. Kimlik No *</label>
+                      <input inputMode="numeric" maxLength={11} value={tcKimlik} onChange={(e) => setTcKimlik(e.target.value.replace(/\D/g, ''))} placeholder="11 haneli" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a] font-mono" />
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">Vergi Dairesi *</label>
+                        <input value={vergiDairesi} onChange={(e) => setVergiDairesi(e.target.value)} placeholder="Örn: Uşak V.D." className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">Vergi No *</label>
+                        <input inputMode="numeric" maxLength={10} value={vergiNo} onChange={(e) => setVergiNo(e.target.value.replace(/\D/g, ''))} placeholder="10 haneli" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a] font-mono" />
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Fatura Adresi</label>
+                  <input value={faturaAdres} onChange={(e) => setFaturaAdres(e.target.value)} placeholder="Boşsa müşteri adresi kullanılır" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                </div>
+              </div>
+
+              {/* P.02-FR.01 — Numune Bilgileri */}
+              <div className="space-y-3">
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider border-b pb-1 text-[#006e75]">
+                  3. Numune Bilgileri
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Cinsi *</label>
+                    <input value={numuneCinsi} onChange={(e) => setNumuneCinsi(e.target.value)} placeholder="Örn: Atıksu, pamuklu kumaş, krom tabaklı deri" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Alındığı Yer</label>
+                    <input value={alindigiYer} onChange={(e) => setAlindigiYer(e.target.value)} placeholder="Örn: Arıtma tesisi çıkışı" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Miktar *</label>
+                    <input value={miktar} onChange={(e) => setMiktar(e.target.value)} placeholder="Örn: 2 L, 50x50 cm, 100 g" className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Ambalaj</label>
+                    <select value={ambalaj} onChange={(e) => setAmbalaj(e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]">
+                      <option>Plastik şişe / kap</option>
+                      <option>Cam şişe (amber)</option>
+                      <option>Steril kap</option>
+                      <option>Kilitli poşet</option>
+                      <option>Karton kutu / zarf</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Teslim Şekli</label>
+                    <select value={teslimSekli} onChange={(e) => setTeslimSekli(e.target.value)} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]">
+                      <option>Elden teslim</option>
+                      <option>Kargo</option>
+                      <option>UBATAM personeli tarafından numune alımı</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* P.02-FR.01 — Müşteri Talepleri (Parametre / Metot / Kapsam) */}
+              <div className="space-y-3">
+                <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider border-b pb-1 text-[#006e75]">
+                  4. Müşteri Talepleri (Parametre / Metot / Kapsam)
+                </h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border border-slate-200">
+                    <thead className="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="p-2 text-left">Parametre</th>
+                        <th className="p-2 text-left">Metot</th>
+                        <th className="p-2 text-left">Kapsam</th>
+                        <th className="p-2 w-8"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {parametreler.map((row, i) => (
+                        <tr key={i} className="border-t border-slate-200">
+                          <td className="p-1.5"><input aria-label="Parametre" value={row.parametre} onChange={(e) => setParametreler(parametreler.map((r, j) => j === i ? { ...r, parametre: e.target.value } : r))} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" /></td>
+                          <td className="p-1.5"><input aria-label="Metot" value={row.metot} onChange={(e) => setParametreler(parametreler.map((r, j) => j === i ? { ...r, metot: e.target.value } : r))} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]" /></td>
+                          <td className="p-1.5">
+                            <select aria-label="Kapsam" value={row.kapsam} onChange={(e) => setParametreler(parametreler.map((r, j) => j === i ? { ...r, kapsam: e.target.value as Kapsam } : r))} className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-800 text-xs focus:ring-2 focus:ring-[#00828a]">
+                              <option value="CEVRE">Çevre</option>
+                              <option value="AKREDITE">Akredite</option>
+                              <option value="AKREDITE_DEGIL">Analiz (Akredite olmayan)</option>
+                            </select>
+                          </td>
+                          <td className="p-1.5 text-center">
+                            {parametreler.length > 1 && (
+                              <button type="button" aria-label="Parametreyi sil" onClick={() => setParametreler(parametreler.filter((_, j) => j !== i))} className="text-red-600 hover:text-red-800"><X className="w-4 h-4" /></button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <button type="button" onClick={() => setParametreler([...parametreler, { parametre: '', metot: '', kapsam: 'AKREDITE' }])} className="text-xs font-semibold text-[#00828a] hover:underline">
+                  + Parametre ekle
+                </button>
+                <div className="flex flex-wrap gap-6 pt-1">
+                  <span className="font-semibold text-slate-700">Raporda istenenler:</span>
+                  <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={olcumBelirsizligi} onChange={(e) => setOlcumBelirsizligi(e.target.checked)} /> Ölçüm belirsizliği</label>
+                  <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={uygunlukBeyani} onChange={(e) => setUygunlukBeyani(e.target.checked)} /> Uygunluk beyanı</label>
+                </div>
+              </div>
+
               {/* 2. Numune Bilgileri */}
               <div className="space-y-3">
                 <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider border-b pb-1 text-[#006e75]">
-                  2. Numune Detayları ve Saklama Koşulları
+                  5. Numune Detayları ve Saklama Koşulları
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
@@ -457,7 +674,7 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
               {/* 3. Güvenlik, Çözücü ve Tehlike Bilgisi */}
               <div className="space-y-3">
                 <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider border-b pb-1 text-[#006e75]">
-                  3. Güvenlik Bilgisi ve Çözücüler
+                  6. Güvenlik Bilgisi ve Çözücüler
                 </h4>
                 
                 <div>
@@ -530,7 +747,7 @@ export const NewApplicationView: React.FC<NewApplicationViewProps> = ({
 
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">
-                    Özel Notlar / İstenen Analiz Parametreleri
+                    Açıklama / Özel Notlar
                   </label>
                   <textarea
                     rows={2}

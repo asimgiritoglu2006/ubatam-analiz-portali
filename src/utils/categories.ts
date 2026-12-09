@@ -1,3 +1,6 @@
+/**
+ * KATEGORİ YARDIMCILARI — Kategori adı bulma, Türkçe adı id'ye çevirme (slug) ve başvurunun kategorisini tespit etme.
+ */
 import { Category, CategoryKey, LabTest } from '../types';
 
 // Kategori id'sinden görünen adı bulur (bilinmiyorsa id'yi okunur hale getirir)

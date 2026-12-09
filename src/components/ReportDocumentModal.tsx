@@ -1,3 +1,6 @@
+/**
+ * ANALİZ SONUÇ RAPORU — Tamamlanan analiz için rapor belgesi önizlemesi.
+ */
 import React from 'react';
 import { Printer, Download, X, FlaskConical, CheckCircle2, ShieldCheck, Activity } from 'lucide-react';
 import { AnalysisApplication } from '../types';

@@ -16,6 +16,8 @@ $DB_NAME = 'ubatam_db';     // Veritabanı adı
 $DB_USER = 'root';          // XAMPP varsayılan kullanıcı adı
 $DB_PASS = '';              // XAMPP varsayılan şifresi (boş)
 
+// Veritabanı bağlantısını döndürür. Bağlantı bir kez açılır ve tekrar kullanılır (static).
+// Veritabanı yoksa otomatik oluşturulur; tablolar ensureApplicationSchema() ile hazırlanır.
 function getDbConnection() {
     global $DB_HOST, $DB_PORT, $DB_NAME, $DB_USER, $DB_PASS;
     
@@ -159,5 +161,9 @@ function ensureApplicationSchema($pdo) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS portal_proformas (id VARCHAR(50) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, data LONGTEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_owner (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $pdo->exec("UPDATE portal_users SET role = 'admin' WHERE email = 'admin' AND role = 'officer'");
     $pdo->exec("CREATE TABLE IF NOT EXISTS user_role_logs (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, actor_id BIGINT UNSIGNED NOT NULL, user_id BIGINT UNSIGNED NOT NULL, old_role VARCHAR(20) NOT NULL, new_role VARCHAR(20) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // P.04-FR.01 Müşteri memnuniyeti anketleri
+    $pdo->exec("CREATE TABLE IF NOT EXISTS portal_surveys (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, data LONGTEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_survey_owner (user_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // İyzico online ödemeleri (kart bilgisi saklanmaz, yalnızca son 4 hane)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS portal_payments (id VARCHAR(40) PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL, target_type VARCHAR(20) NOT NULL, target_id VARCHAR(60) NOT NULL, target_no VARCHAR(60) NOT NULL, amount DECIMAL(12,2) NOT NULL, payer_name VARCHAR(120) NOT NULL DEFAULT '', card_last4 VARCHAR(4) NOT NULL DEFAULT '', iyzico_token VARCHAR(200) NULL, iyzico_payment_id VARCHAR(60) NULL, status VARCHAR(20) NOT NULL DEFAULT 'BEKLIYOR', error_message VARCHAR(500) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, paid_at DATETIME NULL, INDEX idx_pay_owner (user_id), UNIQUE KEY uq_pay_token (iyzico_token)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $ready = true;
 }
