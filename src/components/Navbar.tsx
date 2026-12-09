@@ -113,16 +113,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Search className="w-4 h-4" />
             </button>
 
-            {/* Rol Değiştirici Simülatörü (Memur Onayı / Müşteri Testi) */}
+            {/* Rol göstergesi: sadece admin tıklayıp müşteri / yönetim görünümü arasında geçebilir.
+                Müşteri ve memur için yalnızca rolü gösteren bir etikettir (tıklanamaz). */}
             <div className="flex items-center">
               <button
-                onClick={onToggleRole}
-                disabled={accountRole === 'officer'}
-                title="Müşteri / Admin görünümü"
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                onClick={accountRole === 'admin' ? onToggleRole : undefined}
+                disabled={accountRole !== 'admin'}
+                title={accountRole === 'admin' ? 'Müşteri / Admin görünümü arasında geç' : 'Hesap rolünüz'}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border disabled:cursor-default ${
                   currentRole === 'officer'
                     ? 'bg-amber-500 text-slate-900 border-amber-300 font-semibold shadow-sm'
-                    : 'bg-[#00474c] hover:bg-[#003e42] text-teal-100 border-teal-600/50'
+                    : `bg-[#00474c] text-teal-100 border-teal-600/50 ${accountRole === 'admin' ? 'hover:bg-[#003e42]' : ''}`
                 }`}
               >
                 {currentRole === 'officer' ? (

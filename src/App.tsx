@@ -293,7 +293,8 @@ export default function App() {
   };
 
   const handleToggleRole = async () => {
-    if (sessionUser?.accountRole !== 'admin') { if (sessionUser?.accountRole === 'customer') setIsAuthModalOpen(true); return; }
+    // Görünüm değiştirme yalnızca admin içindir; müşteri ve memur için rol yazısı sadece etikettir
+    if (sessionUser?.accountRole !== 'admin') return;
     try {
       const user = await sessionRequest({action: 'role', role: currentRole === 'officer' ? 'customer' : 'officer'});
       resetAccount(); setSessionUser(user); setCurrentRole(user?.role || 'customer');
