@@ -6,6 +6,7 @@
  *  POST register  → yeni müşteri hesabı (şifre password_hash ile şifrelenerek saklanır)
  *  POST logout    → çıkış
  *  POST role      → admin'in müşteri / memur görünümü arasında geçişi
+ *  POST forgot_change → "Şifremi unuttum" ekranı: e-posta + eski şifre + yeni şifre ile şifre değiştirme
  */
 require_once __DIR__ . '/session.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -24,6 +25,28 @@ try {
         $_SESSION = [];
         session_regenerate_id(true);
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    } elseif ($action === 'forgot_change') {
+        // "Şifremi unuttum" ekranı: e-posta + eski şifre + yeni şifre ile, giriş yapmadan şifre değiştirme
+        $email = strtolower(trim($input['email'] ?? ''));
+        $current = (string)($input['currentPassword'] ?? '');
+        $new = (string)($input['newPassword'] ?? '');
+        // Kaba kuvvet koruması: girişle aynı sınır (15 dakikada 12 hatalı deneme)
+        $ip = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'local');
+        $stmt = $pdo->prepare('SELECT COUNT(*) FROM auth_attempts WHERE address = ? AND attempted_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)');
+        $stmt->execute([$ip]);
+        if ((int)$stmt->fetchColumn() >= 12) failRequest(429, 'Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyiniz.');
+        if (strlen($new) < 8 || strlen($new) > 72) failRequest(422, 'Yeni şifre en az 8 karakter olmalıdır.');
+        $stmt = $pdo->prepare('SELECT id, password_hash FROM portal_users WHERE email = ?');
+        $stmt->execute([$email]);
+        $row = $stmt->fetch();
+        if (!$row || !password_verify($current, $row['password_hash'])) {
+            $pdo->prepare('INSERT INTO auth_attempts (address) VALUES (?)')->execute([$ip]);
+            failRequest(401, 'E-posta / kullanıcı adı veya eski şifre hatalı.');
+        }
+        if ($current === $new) failRequest(422, 'Yeni şifre eski şifreyle aynı olamaz.');
+        $pdo->prepare('UPDATE portal_users SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $row['id']]);
+        echo json_encode(['success' => true, 'user' => currentUser(), 'csrf' => $_SESSION['csrf'], 'message' => 'Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.'], JSON_UNESCAPED_UNICODE);
+        exit;
     } elseif ($action === 'role') {
         $user = requireUser();
         if ($user['accountRole'] !== 'admin') failRequest(403, 'Admin yetkiniz bulunmuyor.');
