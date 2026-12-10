@@ -66,10 +66,8 @@ try {
         $data = json_decode($row['data'],true);
         if (($data['status'] ?? '') !== 'ONAYLANDI') failRequest(409,'Sözleşme yalnızca memur onaylı teklifler için kabul edilebilir.');
         if (!empty($data['sozlesmeKabul'])) failRequest(409,'Bu teklif-sözleşme zaten kabul edilmiş.');
-        // Sözleşme, müşterinin yüklediği imza resmiyle imzalanır (imza yoksa kabul edilemez)
-        $imza = userSignature($pdo, (int)$user['id']);
-        if (!$imza) failRequest(409,'Sözleşmeyi kabul etmeden önce imza resminizi yükleyiniz.');
-        $data['sozlesmeKabul'] = ['ad' => $signer, 'gorev' => $title, 'tarih' => date('Y-m-d H:i:s'), 'imza' => $imza];
+        // Müşteri sözleşmeyi elektronik onayla kabul eder (ad soyad + onay + tarih); imza resmi gerekmez
+        $data['sozlesmeKabul'] = ['ad' => $signer, 'gorev' => $title, 'tarih' => date('Y-m-d H:i:s'), 'imza' => null];
         $pdo->prepare('UPDATE portal_proformas SET data = ? WHERE id = ?')->execute([json_encode($data,JSON_UNESCAPED_UNICODE),$data['id']]);
     } else failRequest(400,'Geçersiz işlem.');
     echo json_encode(['success'=>true,'data'=>$data],JSON_UNESCAPED_UNICODE);

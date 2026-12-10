@@ -735,6 +735,7 @@ export default function App() {
       {talepFormuApp && <Suspense fallback={null}><TalepFormuModal
         application={talepFormuApp}
         canDecide={currentRole === 'officer'}
+        isAdmin={sessionUser?.accountRole === 'admin'}
         onClose={() => setTalepFormuApp(null)}
         onIntakeSaved={handleIntakeSaved}
       /></Suspense>}

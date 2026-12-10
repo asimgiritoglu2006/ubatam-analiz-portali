@@ -400,7 +400,7 @@ if ($method === 'POST') {
             ':category' => $inputData['category'] ?? '',
             ':form_data' => json_encode(array_merge(
                 array_diff_key(is_array($inputData['formData'] ?? null) ? $inputData['formData'] : [], ['numuneKabul' => 1, 'musteriImza' => 1]),
-                ['musteriImza' => userSignature($pdo, (int)$user['id'])] // başvuru anındaki müşteri imzası
+                ['musteriImza' => null] // müşteriler imza resmi yüklemez; başvuru portal üzerinden elektronik onaylıdır
             ), JSON_UNESCAPED_UNICODE),
             ':sample_count' => $sampleCount,
             ':sample_state' => $sampleState,

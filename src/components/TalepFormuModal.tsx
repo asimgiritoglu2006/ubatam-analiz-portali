@@ -13,6 +13,8 @@ import { SignatureUpload, SignatureImage } from './SignatureUpload';
 interface Props {
   application: AnalysisApplication | null;
   canDecide: boolean;
+  /** İmza resmi yükleme yalnızca admin içindir */
+  isAdmin: boolean;
   onClose: () => void;
   onIntakeSaved: (id: string, intake: NumuneKabul) => void;
 }
@@ -23,7 +25,7 @@ const KAPSAM: { key: Kapsam; label: string }[] = [
   { key: 'AKREDITE_DEGIL', label: 'Analiz (Akredite olmayan)' }
 ];
 
-export const TalepFormuModal: React.FC<Props> = ({ application, canDecide, onClose, onIntakeSaved }) => {
+export const TalepFormuModal: React.FC<Props> = ({ application, canDecide, isAdmin, onClose, onIntakeSaved }) => {
   const [decision, setDecision] = useState<'KABUL' | 'RED'>('KABUL');
   const [reason, setReason] = useState('');
   const [approved, setApproved] = useState<string[]>([]);
@@ -129,8 +131,11 @@ export const TalepFormuModal: React.FC<Props> = ({ application, canDecide, onClo
         <tbody>
           <tr><td style={{ fontWeight: 700 }}>Numune Kabul Personeli</td><td style={{ fontWeight: 700 }}>Müşteri</td></tr>
           <tr><td>{k?.personel || ''}</td><td>{t?.musteri.yetkili || t?.musteri.ad || application.customerName}</td></tr>
-          {/* İmza resimleri: personelinki numune kabulde, müşterininki başvuru anında belgeye kopyalanır */}
-          <tr><td style={{ paddingTop: '3mm' }}><SignatureImage src={k?.imza} /></td><td style={{ paddingTop: '3mm' }}><SignatureImage src={application.musteriImza} /></td></tr>
+          {/* Personel: admin imza resmi (numune kabulde belgeye kopyalanır). Müşteri: portal üzerinden elektronik başvuru */}
+          <tr>
+            <td style={{ paddingTop: '3mm' }}><SignatureImage src={k?.imza} /></td>
+            <td style={{ paddingTop: '3mm', color: '#047857', fontWeight: 600, fontSize: '9px' }}>✓ Portal üzerinden elektronik olarak başvurulmuştur</td>
+          </tr>
           <tr><td style={{ color: '#64748b' }}>İmza</td><td style={{ color: '#64748b' }}>İmza</td></tr>
         </tbody>
       </table>
@@ -167,8 +172,12 @@ export const TalepFormuModal: React.FC<Props> = ({ application, canDecide, onClo
         </label>
       )}
       {error && <div className="p-2 rounded-lg bg-red-50 text-red-800 border border-red-200 flex gap-1"><AlertTriangle className="w-4 h-4 shrink-0" />{error}</div>}
-      <SignatureUpload />
-      <p className="text-[11px] text-slate-500">Kayıtlı imzanız, kararı kaydettiğinizde forma "Numune Kabul Personeli" imzası olarak eklenir.</p>
+      {isAdmin && (
+        <>
+          <SignatureUpload />
+          <p className="text-[11px] text-slate-500">Kayıtlı imzanız, kararı kaydettiğinizde forma "Numune Kabul Personeli" imzası olarak eklenir.</p>
+        </>
+      )}
       <button disabled={busy} onClick={save} className="w-full py-2 rounded-lg bg-[#00828a] hover:bg-[#006e75] text-white font-bold flex items-center justify-center gap-1 disabled:opacity-60">
         {busy && <Loader2 className="w-4 h-4 animate-spin" />}Kararı Kaydet
       </button>
@@ -181,8 +190,6 @@ export const TalepFormuModal: React.FC<Props> = ({ application, canDecide, onClo
           {k.durum === 'KABUL' ? 'Numuneniz kabul edildi.' : `Numuneniz red edildi: ${k.aciklama}`}
         </p>
       ) : <p>Numuneniz laboratuvara ulaştığında numune kabul personeli bu formu onaylayacaktır.</p>}
-      <SignatureUpload />
-      <p className="text-[11px]">Yüklediğiniz imza, bundan sonraki başvurularınızın talep formunda görünür.</p>
     </div>
   );
 

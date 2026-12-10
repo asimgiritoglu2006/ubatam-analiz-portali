@@ -9,7 +9,7 @@ import { LabTest, ProformaRequest } from '../types';
 import { BANK_DETAILS } from '../data/mockData';
 import { DocHeader, DocumentModal, fmtTL } from './OfficialDocument';
 import { acceptContract } from '../services/api';
-import { SignatureUpload, SignatureImage } from './SignatureUpload';
+import { SignatureImage } from './SignatureUpload';
 
 interface Props {
   proforma: ProformaRequest | null;
@@ -56,7 +56,6 @@ export const TeklifSozlesmeModal: React.FC<Props> = ({ proforma, tests, isCustom
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [hasSig, setHasSig] = useState(false);
 
   useEffect(() => { setSigner(proforma?.customerName || ''); setTitle(''); setAgree(false); setError(''); }, [proforma?.id]);
   if (!proforma) return null;
@@ -74,7 +73,6 @@ export const TeklifSozlesmeModal: React.FC<Props> = ({ proforma, tests, isCustom
   // Müşterinin dijital kabulü: ad soyad + onay kutusu zorunlu; sunucu yalnızca onaylı ve kendi teklifini kabul ettirir
   const submit = async () => {
     if (!agree) { setError('Lütfen sözleşme hükümlerini okuduğunuzu onaylayınız.'); return; }
-    if (!hasSig) { setError('Lütfen önce imza resminizi yükleyiniz.'); return; }
     setBusy(true); setError('');
     const res = await acceptContract(p.id, signer.trim(), title.trim());
     setBusy(false);
@@ -181,10 +179,7 @@ export const TeklifSozlesmeModal: React.FC<Props> = ({ proforma, tests, isCustom
           <tbody>
             <tr><td style={{ width: '22%' }}>Firma</td><td>{p.institution || p.customerName}</td><td rowSpan={4} style={{ width: '30%', textAlign: 'center', verticalAlign: 'middle' }}>
               {kabul ? (
-                <div>
-                  <SignatureImage src={kabul.imza} height="18mm" />
-                  <div style={{ color: '#047857', fontWeight: 700, fontSize: '8.5px' }}>✓ Portal üzerinden elektronik olarak kabul edilmiştir</div>
-                </div>
+                <div style={{ color: '#047857', fontWeight: 700 }}>✓ Portal üzerinden elektronik olarak kabul edilmiştir</div>
               ) : <span style={{ color: '#94a3b8' }}>İMZA</span>}
             </td></tr>
             <tr><td>Onaylayan</td><td>{kabul ? `${kabul.ad}${kabul.gorev ? ' — ' + kabul.gorev : ''}` : ''}</td></tr>
@@ -209,12 +204,11 @@ export const TeklifSozlesmeModal: React.FC<Props> = ({ proforma, tests, isCustom
         </div>
       ) : isCustomer ? (
         <>
-          <p className="text-slate-600">Sözleşmenin tüm sayfalarını okuduktan sonra bilgilerinizi yazıp kabul ediniz. Kabul işlemi ıslak imza yerine geçer ve kaydedilir.</p>
+          <p className="text-slate-600">Sözleşmenin tüm sayfalarını okuduktan sonra bilgilerinizi yazıp kabul ediniz. Kabulünüz adınız, tarih ve saatle birlikte elektronik onay olarak kaydedilir.</p>
           <label className="block"><span className="font-semibold">Ad Soyad *</span>
             <input value={signer} onChange={(e) => setSigner(e.target.value)} className="mt-1 w-full p-2 border border-slate-300 rounded-lg" /></label>
           <label className="block"><span className="font-semibold">Görevi</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Örn: Kalite Müdürü" className="mt-1 w-full p-2 border border-slate-300 rounded-lg" /></label>
-          <SignatureUpload onChange={(sig) => setHasSig(!!sig)} />
           <label className="flex items-start gap-2">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5" />
             <span>P.02-FR-02 Teklif-Sözleşme Formu'ndaki 7 maddeyi okudum, teklifi ve genel hükümleri kabul ediyorum.</span>

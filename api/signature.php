@@ -4,7 +4,8 @@
  *  GET          → giriş yapan kullanıcının kayıtlı imza resmini döndürür
  *  POST upload  → imza resmini (PNG / JPG) kaydeder
  *  POST delete  → imza resmini siler
- * Kullanıcı bir belgeyi imzaladığında bu resim o belgeye kopyalanır;
+ * İmza resmini yalnızca ADMIN yükleyebilir; müşteri ve memur hesaplarında imza yükleme yoktur.
+ * Admin bir belgeyi imzaladığında bu resim o belgeye kopyalanır;
  * böylece imza sonradan değişse bile eski belgeler aynı kalır.
  */
 require_once __DIR__ . '/session.php';
@@ -22,6 +23,8 @@ try {
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') failRequest(405, 'Desteklenmeyen işlem.');
     requireCsrf();
+    // Sadece admin imza yükleyebilir / silebilir
+    if (($user['accountRole'] ?? '') !== 'admin') failRequest(403, 'İmza yükleme yalnızca admin hesabına açıktır.');
     $input = json_decode(file_get_contents('php://input'), true) ?: [];
     $action = $input['action'] ?? '';
 
