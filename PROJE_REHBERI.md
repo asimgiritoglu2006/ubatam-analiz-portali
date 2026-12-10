@@ -12,10 +12,7 @@ Uşak Üniversitesi UBATAM laboratuvarına analiz başvurusu, fiyat teklifi (pro
 1. Masaüstündeki **"UBATAM Sunumu Başlat"** kısayoluna çift tıkla (Wamp'ı açar, siteyi ve VS Code'u açar).
    Ya da Wamp'ı aç → tarayıcıda `http://localhost/ubatam/`
 2. Admin girişi: **admin / admin**
-3. Örnek müşteri hesapları (şifre hepsinde `ornek12345`):
-   - `ayse.yilmaz@ornek.example` — Uşak Üniversitesi (kimyasal analizler)
-   - `mehmet.demir@abctekstil.example` — ABC Tekstil (tekstil analizleri)
-   - `zeynep.kaya@derisan.example` — Deri OSB Arıtma (su/atıksu ve deri)
+3. Müşteri olarak denemek için siteden **Kayıt ol** ile hesap açılır.
 4. Kodu değiştirdikten sonra siteyi güncellemek için: `derle.bat` (veya `npm run build`)
 
 ---
@@ -145,4 +142,4 @@ Tarayıcı (React arayüz)  ──fetch──▶  PHP API (api/*.php)  ──PDO
 1. https://sandbox-merchant.iyzipay.com adresinden ücretsiz test hesabı aç
 2. `api/iyzico_config.example.php` dosyasını `api/iyzico_config.php` adıyla kopyala
 3. Hesaptaki API anahtarı ve gizli anahtarı bu dosyaya yaz
-4. Test kartı: `5528 7900 0000 0008`, son kullanma ileri bir tarih, CVC `123`
+4. Test kartı: `5528 7900 0000 0008`, son kullanma ileri bir tarih (ör. 12/30), CVC `123`, kart sahibi adı herhangi bir ad
