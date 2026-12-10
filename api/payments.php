@@ -72,6 +72,9 @@ try {
     if ((int)$paid->fetchColumn() > 0) failRequest(409, 'Bu kalem zaten ödenmiş.');
 
     // İyzico'ya gönderilecek ödeme isteği: alıcı, adres ve sepet bilgileri (tutar veritabanından)
+    // İyzico gerçek bir e-posta ister; geçersiz ya da test uzantılı (.example, .test vb.) adreslerde laboratuvar adresi kullanılır
+    $buyerEmail = $user['email'];
+    if (!filter_var($buyerEmail, FILTER_VALIDATE_EMAIL) || preg_match('/\.(example|test|invalid|localhost|local)$/i', $buyerEmail)) $buyerEmail = 'ubatam.kalite@usak.edu.tr';
     $payId = 'pay-' . bin2hex(random_bytes(10));
     $parts = preg_split('/\s+/', trim($user['name'])); $surname = count($parts) > 1 ? array_pop($parts) : '-'; $name = implode(' ', $parts) ?: $user['name'];
     $price = iyzicoPrice($amount);
@@ -84,7 +87,7 @@ try {
         'callbackUrl' => iyzicoAppUrl($cfg) . '/api/iyzico_callback.php',
         'enabledInstallments' => [1, 2, 3, 6, 9],
         'buyer' => [
-            'id' => (string)$user['id'], 'name' => $name, 'surname' => $surname, 'email' => filter_var($user['email'], FILTER_VALIDATE_EMAIL) ? $user['email'] : 'ubatam@usak.edu.tr',
+            'id' => (string)$user['id'], 'name' => $name, 'surname' => $surname, 'email' => $buyerEmail,
             'identityNumber' => $identity, 'registrationAddress' => $address, 'ip' => $ip, 'city' => 'Uşak', 'country' => 'Turkey', 'zipCode' => '64200',
         ] + ($user['phone'] ? ['gsmNumber' => $user['phone']] : []),
         'shippingAddress' => $addr, 'billingAddress' => $addr,
